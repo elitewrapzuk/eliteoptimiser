@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Elite Cut Optimiser</title>
+  <style>
+    :root {
+      --brand: #01FABF;
+      --brand-d1: #00cfa0;
+      --brand-d2: #00a383;
+      --blue-light: #e6f4ff;
+    }
+    body { font-family: Arial, sans-serif; padding: 12px; margin: 0; background: #f5f5f5; }
+    .brandbar { display:flex; justify-content:center; align-items:center; padding: 12px 0; }
+    .brandbar img { max-width: 220px; height: auto; display:block; }
+    label { display:block; margin-top:10px; font-weight:600; font-size:1rem; }
+    input, textarea { width:100%; font-size:1rem; padding:12px; margin-top:4px;
+      border-radius:6px; border:1px solid #ccc; box-sizing:border-box; background:#fff; }
+    textarea { height:120px; resize:vertical; }
+    .checkbox-label { display:flex; align-items:center; gap:8px; margin-top:10px; font-weight:600; }
+    .checkbox-label input { width:auto; margin:0; }
+    button { width:100%; font-size:1rem; padding:14px; margin-top:14px; border-radius:6px;
+      border:none; cursor:pointer; background:var(--brand); color:#000; font-weight:700;
+      transition: background .2s ease-in-out; }
+    button:hover { background:var(--brand-d1); }
+    button:active { background:var(--brand-d2); }
+    .canvas-container { width:100%; overflow-x:auto; margin-top:16px; background:#fff; padding:8px;
+      border-radius:6px; box-shadow:0 2px 6px rgba(0,0,0,.1); }
+    canvas { width:100%; height:auto; border:2px solid var(--brand); display:block; }
+    #alerts { margin-top:14px; padding:12px; border-radius:6px; background:#ffe5e5;
+      color:#b30000; font-weight:700; display:none; }
+    .stats { margin-top:12px; font-size:1rem; font-weight:600; color:#111; }
+    table { width:100%; margin-top:16px; border-collapse:collapse; background:#fff;
+      border-radius:6px; overflow:hidden; font-size:.95rem; }
+    th, td { border:1px solid #ccc; padding:8px; text-align:center; }
+    th { background:var(--brand); color:#000; }
+  </style>
+</head>
+<body>
+  <div class="brandbar">
+    <img src="elitewrapz.png" alt="Elite Wrapz Logo" style="max-width:220px;height:auto;display:block;" />
+  </div>
+
+  <label>Roll width (mm):</label>
+  <input type="number" id="rollWidth" value="1220" min="50" step="1"/>
+
+  <label>Roll length (mm) <span style="font-size:.85em;font-weight:400;">(leave blank or 0 to auto-calc)</span>:</label>
+  <input type="number" id="rollLength" value="0" min="0" step="1"/>
+
+  <label>Overhang per side (mm):</label>
+  <input type="number" id="overhang" value="50" min="0" step="1"/>
+
+  <label class="checkbox-label">
+    <input type="checkbox" id="allowRotation" checked />
+    Allow rotation
+  </label>
+
+  <label>Pieces (width x height [code optional], one per line):</label>
+  <textarea id="pieces" spellcheck="false">600x300 A1
+600x300 A2
+400x400 A3
+200x1200 A4</textarea>
+
+  <button onclick="optimizeCuts()">Optimize & Draw</button>
+  <button onclick="exportJPEG()">Export as JPEG</button>
+  <button onclick="clearAll()">Clear</button>
+
+  <div class="canvas-container">
+    <canvas id="canvas" width="900" height="2200"></canvas>
+  </div>
+
+  <div id="alerts"></div>
+  <div id="stats" class="stats" style="display:none;"></div>
+
+  <table id="summaryTable" style="display:none;">
+    <thead>
+      <tr>
+        <th>Code</th>
+        <th>Original (mm)</th>
+        <th>With Overhang (mm)</th>
+        <th>Orientation</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    function optimizeCuts(){ runOptimizer(); }
+
+    function runOptimizer(){
+      const rollW=parseInt(document.getElementById('rollWidth').value);
+      const rollLInput=parseInt(document.getElementById('rollLength').value||"0");
+      const overhang=parseInt(document.getElementById('overhang').value);
+      const allowRotation=document.getElementById('allowRotation').checked;
+      const piecesInput=document.getElementById('pieces').value.trim().split('\n');
+      const alertBox=document.getElementById('alerts');
+      const table=document.getElementById('summaryTable');
+      const tbody=table.querySelector("tbody");
+      const statsBox=document.getElementById('stats');
+      alertBox.style.display="none"; tbody.innerHTML=""; table.style.display="none"; statsBox.style.display="none";
+
+      let pieces=piecesInput.map(line=>{
+        let m=line.match(/(\d+)\s*x\s*(\d+)(?:\s+([A-Za-z0-9_-]+))?/i);
+        if(!m) return null;
+        return {w:parseInt(m[1]),h:parseInt(m[2]),code:m[3]||""};
+      }).filter(Boolean);
+      pieces.sort((a,b)=>(b.w*b.h)-(a.w*a.h));
+      let rollH=rollLInput>0?rollLInput:autoLength(pieces,rollW,overhang,allowRotation);
+      let res=maxRects(pieces,[{x:0,y:0,w:rollW,h:rollH}],overhang,allowRotation);
+      drawRoll(res.placed,rollW,rollH,overhang,res.freeRects);
+
+      const usedArea=res.placed.reduce((a,p)=>a+p.w*p.h,0);
+      const rollArea=rollW*rollH;
+      const wasteArea=Math.max(0,rollArea-usedArea);
+      const lmExact=rollH/1000;
+      const lmRounded=Math.ceil(lmExact);
+      const usedM2=(usedArea/1e6).toFixed(2);
+      const wasteM2=(wasteArea/1e6).toFixed(2);
+      const eff=rollArea>0?Math.round((1-wasteArea/rollArea)*100):100;
+      statsBox.style.display="block";
+      statsBox.textContent=`Linear metres required: ${lmExact.toFixed(2)} m (Order: ${lmRounded} m) · Used: ${usedM2} m² · Waste: ${wasteM2} m² · Efficiency: ${eff}%`;
+
+      res.placed.forEach(p=>{
+        tbody.innerHTML+=`<tr>
+          <td>${p.code||"-"}</td>
+          <td>${p.w-2*overhang}x${p.h-2*overhang}</td>
+          <td>${p.w}x${p.h}</td>
+          <td>${p.orientation}</td>
+        </tr>`;
+      });
+      table.style.display="table";
+      if(res.failed.length){
+        alertBox.style.display="block";
+        alertBox.innerHTML="⚠️ The following didn’t fit:<br>"+
+          res.failed.map(p=>`${p.w-2*overhang}x${p.h-2*overhang}${p.code?" "+p.code:""}`).join(", ");
+      }
+    }
+
+    function autoLength(pieces,rollW,overhang,allowRot){
+      if(!pieces.length) return 0;
+      const dims=pieces.map(p=>({W:p.w+2*overhang,H:p.h+2*overhang}));
+      const areaTotal=dims.reduce((a,d)=>a+d.W*d.H,0);
+      const maxH=Math.max(...dims.map(d=>d.H));
+      let lb=Math.max(maxH,Math.ceil(areaTotal/rollW));
+      let ub=dims.reduce((a,d)=>a+d.H,0);
+      const test=(H)=>maxRects(pieces,[{x:0,y:0,w:rollW,h:H}],overhang,allowRot).failed.length===0;
+      while(!test(ub)) ub=Math.ceil(ub*1.5);
+      while(lb<ub){ const mid=Math.floor((lb+ub)/2); if(test(mid)) ub=mid; else lb=mid+1; }
+      return ub;
+    }
+
+    function maxRects(pieces,freeRects,overhang,allowRot){
+      let placed=[],failed=[];
+      const score=(f,pw,ph)=>Math.min(Math.abs(f.w-pw),Math.abs(f.h-ph));
+      pieces.forEach(p=>{
+        let W=p.w+2*overhang,H=p.h+2*overhang,rotW=H,rotH=W,best=null;
+        freeRects.forEach(f=>{
+          if(W<=f.w&&H<=f.h){let s=score(f,W,H);if(!best||s<best.score)best={x:f.x,y:f.y,w:W,h:H,orientation:"Normal",score:s};}
+          if(allowRot&&rotW<=f.w&&rotH<=f.h){let s=score(f,rotW,rotH);if(!best||s<best.score)best={x:f.x,y:f.y,w:rotW,h:rotH,orientation:"Rotated",score:s};}
+        });
+        if(best){placed.push({...p,...best});freeRects=splitAndPrune(freeRects,best);freeRects=mergeAdjacent(freeRects);}else failed.push(p);
+      });
+      return {placed,failed,freeRects};
+    }
+
+    function splitAndPrune(freeRects,used){
+      let newFree=[];
+      freeRects.forEach(f=>{
+        if(used.x>=f.x+f.w||used.x+used.w<=f.x||used.y>=f.y+f.h||used.y+used.h<=f.y){newFree.push(f);}
+        else{
+          if(used.x>f.x)newFree.push({x:f.x,y:f.y,w:used.x-f.x,h:f.h});
+          if(used.x+used.w<f.x+f.w)newFree.push({x:used.x+used.w,y:f.y,w:(f.x+f.w)-(used.x+used.w),h:f.h});
+          if(used.y>f.y)newFree.push({x:f.x,y:f.y,w:f.w,h:used.y-f.y});
+          if(used.y+used.h<f.y+f.h)newFree.push({x:f.x,y:used.y+used.h,w:f.w,h:(f.y+f.h)-(used.y+used.h)});
+        }
+      });
+      return newFree.filter((r,i,self)=>!self.some((o,j)=>j!==i&&r.x>=o.x&&r.y>=o.y&&r.x+r.w<=o.x+o.w&&r.y+r.h<=o.y+o.h));
+    }
+
+    function mergeAdjacent(rects){
+      let merged=true;
+      while(merged){
+        merged=false;
+        for(let i=0;i<rects.length;i++){
+          for(let j=i+1;j<rects.length;j++){
+            const a=rects[i],b=rects[j];
+            if(a.y===b.y&&a.h===b.h&&(a.x+a.w===b.x||b.x+b.w===a.x)){
+              rects.splice(j,1);rects[i]={x:Math.min(a.x,b.x),y:a.y,w:a.w+b.w,h:a.h};merged=true;break;
+            }
+            if(a.x===b.x&&a.w===b.w&&(a.y+a.h===b.y||b.y+b.h===a.y)){
+              rects.splice(j,1);rects[i]={x:a.x,y:Math.min(a.y,b.y),w:a.w,h:a.h+b.h};merged=true;break;
+            }
+          }
+          if(merged)break;
+        }
+      }
+      return rects;
+    }
+
+    function drawRoll(placed,rollW,rollH,overhang,freeRects){
+      const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      const scale=Math.min(canvas.width/rollW,canvas.height/rollH);
+      ctx.strokeStyle="black";ctx.lineWidth=2;ctx.strokeRect(0,0,rollW*scale,rollH*scale);
+      ctx.setLineDash([10,10]);ctx.strokeStyle="red";ctx.lineWidth=1;
+      for(let m=1000;m<rollH;m+=1000){let y=m*scale;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(rollW*scale,y);ctx.stroke();ctx.fillStyle="red";ctx.font="12px Arial";ctx.textAlign="right";ctx.fillText(`${m/1000}m`,rollW*scale-5,y-2);}
+      ctx.setLineDash([]);
+      placed.forEach(p=>{
+        ctx.fillStyle="#e6f4ff";ctx.fillRect(p.x*scale,p.y*scale,p.w*scale,p.h*scale);
+        ctx.strokeStyle="#000";ctx.lineWidth=2;ctx.strokeRect(p.x*scale,p.y*scale,p.w*scale,p.h*scale);
+        const cx=(p.x+p.w/2)*scale,cy=(p.y+p.h/2)*scale;
+        ctx.textAlign="center";ctx.textBaseline="middle";
+        if(p.code){ctx.fillStyle="#000";ctx.font="bold 14px Arial";ctx.fillText(p.code,cx,cy-8);}
+        ctx.fillStyle="#000";ctx.font="12px Arial";ctx.fillText(`${p.w-2*overhang}x${p.h-2*overhang}`,cx,cy+10);
+      });
+    }
+
+    function exportJPEG(){
+      const canvas=document.getElementById('canvas');
+      const link=document.createElement('a');
+      link.download='cut-plan.jpg';
+      link.href=canvas.toDataURL('image/jpeg',1.0); // High quality JPEG
+      link.click();
+    }
+
+    function clearAll(){
+      document.getElementById('pieces').value="";
+      const ctx=document.getElementById('canvas').getContext('2d');ctx.clearRect(0,0,900,2200);
+      document.getElementById('alerts').style.display="none";document.getElementById('summaryTable').style.display="none";document.getElementById('stats').style.display="none";
+    }
+  </script>
+</body>
+</html>
+
