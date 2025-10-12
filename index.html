@@ -1,91 +1,260 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Elite Cut Optimiser</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Elite Cut Optimiser — HQ Glass Edition</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --brand: #01FABF;
-      --brand-d1: #00cfa0;
-      --brand-d2: #00a383;
-      --blue-light: #e6f4ff;
+    /* === THEME TOKENS (HQ Glass) === */
+    :root{
+      --brand:#01FABF;
+      --brand-600:#00cfa0;
+      --brand-700:#00a383;
+      --ink:#0f172a;
+      --muted:#556173;
+      --bg-start:#f6fbfa;
+      --bg-end:#eaf5f4;
+      --glass:rgba(255,255,255,.55);
+      --glass-strong:rgba(255,255,255,.72);
+      --line:rgba(15,23,42,.08);
+      --radius:16px;
+      --shadow:0 18px 50px rgba(2,6,23,.12);
+      --shadow-soft:0 8px 24px rgba(2,6,23,.08);
+      --focus:0 0 0 3px rgba(1,250,191,.30);
     }
-    body { font-family: Arial, sans-serif; padding: 12px; margin: 0; background: #f5f5f5; }
-    .brandbar { display:flex; justify-content:center; align-items:center; padding: 12px 0; }
-    .brandbar img { max-width: 220px; height: auto; display:block; }
-    label { display:block; margin-top:10px; font-weight:600; font-size:1rem; }
-    input, textarea { width:100%; font-size:1rem; padding:12px; margin-top:4px;
-      border-radius:6px; border:1px solid #ccc; box-sizing:border-box; background:#fff; }
-    textarea { height:120px; resize:vertical; }
-    .checkbox-label { display:flex; align-items:center; gap:8px; margin-top:10px; font-weight:600; }
-    .checkbox-label input { width:auto; margin:0; }
-    button { width:100%; font-size:1rem; padding:14px; margin-top:14px; border-radius:6px;
-      border:none; cursor:pointer; background:var(--brand); color:#000; font-weight:700;
-      transition: background .2s ease-in-out; }
-    button:hover { background:var(--brand-d1); }
-    button:active { background:var(--brand-d2); }
-    .canvas-container { width:100%; overflow-x:auto; margin-top:16px; background:#fff; padding:8px;
-      border-radius:6px; box-shadow:0 2px 6px rgba(0,0,0,.1); }
-    canvas { width:100%; height:auto; border:2px solid var(--brand); display:block; }
-    #alerts { margin-top:14px; padding:12px; border-radius:6px; background:#ffe5e5;
-      color:#b30000; font-weight:700; display:none; }
-    .stats { margin-top:12px; font-size:1rem; font-weight:600; color:#111; }
-    table { width:100%; margin-top:16px; border-collapse:collapse; background:#fff;
-      border-radius:6px; overflow:hidden; font-size:.95rem; }
-    th, td { border:1px solid #ccc; padding:8px; text-align:center; }
-    th { background:var(--brand); color:#000; }
+
+    /* Base */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:"Inter",system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--ink);
+      background:
+        radial-gradient(1200px 800px at 10% -10%, rgba(1,250,191,.16), transparent 60%),
+        radial-gradient(1000px 700px at 100% 0%, rgba(1,250,191,.10), transparent 55%),
+        linear-gradient(180deg,var(--bg-start),var(--bg-end));
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+    }
+
+    /* Header */
+    header{
+      width:100%;
+      position:sticky; top:0; z-index:50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background:var(--glass);
+      border-bottom:1px solid var(--line);
+      box-shadow:var(--shadow-soft);
+    }
+    .topbar{
+      max-width:980px; margin:0 auto; padding:14px 18px;
+      display:flex; align-items:center; gap:14px;
+    }
+    .topbar img{height:46px; width:auto; filter: drop-shadow(0 0 10px rgba(1,250,191,.38));}
+    .title{
+      display:flex; flex-direction:column;
+    }
+    .title h1{
+      margin:0; font-size:1.45rem; letter-spacing:.3px; font-weight:700;
+    }
+    .subtitle{
+      font-size:.85rem; color:var(--muted);
+    }
+
+    /* Card wrapper */
+    main{
+      width:100%;
+      max-width:980px;
+      padding:28px 18px 60px;
+    }
+    .card{
+      background:var(--glass-strong);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      padding:26px;
+    }
+
+    /* Form layout */
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+    }
+    @media (max-width:820px){
+      .grid{grid-template-columns:1fr}
+    }
+
+    label{
+      display:block; font-weight:600; font-size:.96rem; margin-bottom:6px;
+    }
+    .hint{font-weight:500; color:var(--muted); font-size:.86rem}
+
+    input, textarea{
+      width:100%;
+      font-size:1rem;
+      padding:14px 16px;
+      border-radius:12px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.85);
+      transition:border-color .2s, box-shadow .2s, transform .06s;
+    }
+    input:focus, textarea:focus{
+      outline:none; border-color:var(--brand); box-shadow:var(--focus);
+    }
+    textarea{min-height:140px; resize:vertical}
+
+    .checkbox-label{
+      display:flex; align-items:center; gap:10px; font-weight:600; margin-top:4px;
+    }
+    .checkbox-label input{width:auto; accent-color:var(--brand);}
+
+    /* Actions */
+    .actions{
+      display:flex; flex-direction:column; gap:12px; margin-top:12px;
+    }
+    button{
+      border:none; border-radius:999px;
+      padding:14px 16px; font-weight:800; font-size:1rem;
+      background:var(--brand); color:#003228;
+      box-shadow:0 6px 24px rgba(1,250,191,.45);
+      cursor:pointer; transition: transform .08s ease, box-shadow .2s ease, background .2s ease;
+    }
+    button:hover{transform:translateY(-1px); background:var(--brand-600); box-shadow:0 10px 30px rgba(1,250,191,.55);}
+    button:active{transform:translateY(0); background:var(--brand-700); box-shadow:0 4px 16px rgba(1,250,191,.45);}
+
+    /* Canvas container */
+    .canvas-wrap{
+      margin-top:22px;
+      background:rgba(255,255,255,.75);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      padding:14px;
+      box-shadow:var(--shadow-soft);
+      overflow-x:auto;
+    }
+    canvas{
+      width:100%; height:auto; display:block;
+      background:
+        linear-gradient(90deg, rgba(1,250,191,.08) 1px, transparent 1px) 0 0/40px 40px,
+        linear-gradient(0deg, rgba(1,250,191,.06) 1px, transparent 1px) 0 0/40px 40px,
+        rgba(255,255,255,.55);
+      border-radius:12px;
+      border:2px dashed rgba(1,250,191,.6);
+      box-shadow:inset 0 0 0 1px rgba(1,250,191,.15), 0 0 0 6px rgba(1,250,191,.06);
+    }
+
+    /* Toasts / Stats */
+    #alerts{
+      display:none; margin-top:14px; padding:14px 16px;
+      border-left:6px solid #ff4b4b; border:1px solid rgba(255,0,0,.18);
+      background:rgba(255,0,0,.08); color:#8f0000; font-weight:700; border-radius:12px;
+      animation:fadeIn .25s ease;
+    }
+    #stats{
+      display:none; margin-top:14px; padding:14px 16px;
+      border-left:6px solid var(--brand); border:1px solid rgba(1,250,191,.3);
+      background:rgba(1,250,191,.12); color:#003d31; font-weight:700; border-radius:12px;
+      animation:fadeIn .25s ease;
+    }
+    @keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+    /* Table */
+    table{
+      width:100%; margin-top:18px; border-collapse:collapse;
+      background:rgba(255,255,255,.8); border-radius:12px; overflow:hidden; box-shadow:var(--shadow-soft);
+      font-size:.95rem;
+    }
+    th,td{padding:10px 8px; border:1px solid rgba(2,6,23,.08); text-align:center}
+    th{background:rgba(1,250,191,.16); color:#00382d; font-weight:800}
+
+    /* Footer */
+    footer{color:var(--muted); text-align:center; font-size:.85rem; margin:26px 0 40px}
   </style>
 </head>
 <body>
-  <div class="brandbar">
-    <img src="elitewrapz.png" alt="Elite Wrapz Logo" style="max-width:220px;height:auto;display:block;" />
-  </div>
+  <header>
+    <div class="topbar">
+      <img src="elitewrapz.png" alt="Elite Wrapz" />
+      <div class="title">
+        <h1>Elite Cut Optimiser</h1>
+        <span class="subtitle">Frosted-glass, cyan-glow layout • Same reliable logic</span>
+      </div>
+    </div>
+  </header>
 
-  <label>Roll width (mm):</label>
-  <input type="number" id="rollWidth" value="1220" min="50" step="1"/>
+  <main>
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label>Roll width (mm):</label>
+          <input type="number" id="rollWidth" value="1220" min="50" step="1" />
+        </div>
 
-  <label>Roll length (mm) <span style="font-size:.85em;font-weight:400;">(leave blank or 0 to auto-calc)</span>:</label>
-  <input type="number" id="rollLength" value="0" min="0" step="1"/>
+        <div>
+          <label>Roll length (mm) <span class="hint">(leave blank or 0 to auto-calc)</span>:</label>
+          <input type="number" id="rollLength" value="0" min="0" step="1" />
+        </div>
 
-  <label>Overhang per side (mm):</label>
-  <input type="number" id="overhang" value="50" min="0" step="1"/>
+        <div>
+          <label>Overhang per side (mm):</label>
+          <input type="number" id="overhang" value="50" min="0" step="1" />
+        </div>
 
-  <label class="checkbox-label">
-    <input type="checkbox" id="allowRotation" checked />
-    Allow rotation
-  </label>
+        <div style="display:flex; align-items:flex-end;">
+          <label class="checkbox-label" style="margin:0;">
+            <input type="checkbox" id="allowRotation" checked />
+            Allow rotation
+          </label>
+        </div>
 
-  <label>Pieces (width x height [code optional], one per line):</label>
-  <textarea id="pieces" spellcheck="false">600x300 A1
+        <div style="grid-column:1/-1">
+          <label>Pieces (width x height [code optional], one per line):</label>
+          <textarea id="pieces" spellcheck="false">600x300 A1
 600x300 A2
 400x400 A3
 200x1200 A4</textarea>
+        </div>
+      </div>
 
-  <button onclick="optimizeCuts()">Optimize & Draw</button>
-  <button onclick="exportJPEG()">Export as JPEG</button>
-  <button onclick="clearAll()">Clear</button>
+      <div class="actions">
+        <button onclick="optimizeCuts()">Optimize & Draw</button>
+        <button onclick="exportJPEG()">Export as JPEG</button>
+        <button onclick="clearAll()">Clear</button>
+      </div>
 
-  <div class="canvas-container">
-    <canvas id="canvas" width="900" height="2200"></canvas>
-  </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas" width="900" height="2200"></canvas>
+      </div>
 
-  <div id="alerts"></div>
-  <div id="stats" class="stats" style="display:none;"></div>
+      <div id="alerts"></div>
+      <div id="stats"></div>
 
-  <table id="summaryTable" style="display:none;">
-    <thead>
-      <tr>
-        <th>Code</th>
-        <th>Original (mm)</th>
-        <th>With Overhang (mm)</th>
-        <th>Orientation</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
+      <table id="summaryTable" style="display:none;">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Original (mm)</th>
+            <th>With Overhang (mm)</th>
+            <th>Orientation</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>© Elite Wrapz — HQ Tools Suite</footer>
 
   <script>
+    /* ===== Logic preserved exactly; only visuals enhanced in drawRoll ===== */
+
     function optimizeCuts(){ runOptimizer(); }
 
     function runOptimizer(){
@@ -94,18 +263,25 @@
       const overhang=parseInt(document.getElementById('overhang').value);
       const allowRotation=document.getElementById('allowRotation').checked;
       const piecesInput=document.getElementById('pieces').value.trim().split('\n');
+
       const alertBox=document.getElementById('alerts');
       const table=document.getElementById('summaryTable');
       const tbody=table.querySelector("tbody");
       const statsBox=document.getElementById('stats');
-      alertBox.style.display="none"; tbody.innerHTML=""; table.style.display="none"; statsBox.style.display="none";
+
+      alertBox.style.display="none";
+      tbody.innerHTML="";
+      table.style.display="none";
+      statsBox.style.display="none";
 
       let pieces=piecesInput.map(line=>{
         let m=line.match(/(\d+)\s*x\s*(\d+)(?:\s+([A-Za-z0-9_-]+))?/i);
         if(!m) return null;
         return {w:parseInt(m[1]),h:parseInt(m[2]),code:m[3]||""};
       }).filter(Boolean);
+
       pieces.sort((a,b)=>(b.w*b.h)-(a.w*a.h));
+
       let rollH=rollLInput>0?rollLInput:autoLength(pieces,rollW,overhang,allowRotation);
       let res=maxRects(pieces,[{x:0,y:0,w:rollW,h:rollH}],overhang,allowRotation);
       drawRoll(res.placed,rollW,rollH,overhang,res.freeRects);
@@ -118,8 +294,11 @@
       const usedM2=(usedArea/1e6).toFixed(2);
       const wasteM2=(wasteArea/1e6).toFixed(2);
       const eff=rollArea>0?Math.round((1-wasteArea/rollArea)*100):100;
+
       statsBox.style.display="block";
-      statsBox.textContent=`Linear metres required: ${lmExact.toFixed(2)} m (Order: ${lmRounded} m) · Used: ${usedM2} m² · Waste: ${wasteM2} m² · Efficiency: ${eff}%`;
+      statsBox.textContent=
+        `Linear metres required: ${lmExact.toFixed(2)} m (Order: ${lmRounded} m) · ` +
+        `Used: ${usedM2} m² · Waste: ${wasteM2} m² · Efficiency: ${eff}%`;
 
       res.placed.forEach(p=>{
         tbody.innerHTML+=`<tr>
@@ -130,6 +309,7 @@
         </tr>`;
       });
       table.style.display="table";
+
       if(res.failed.length){
         alertBox.style.display="block";
         alertBox.innerHTML="⚠️ The following didn’t fit:<br>"+
@@ -146,7 +326,10 @@
       let ub=dims.reduce((a,d)=>a+d.H,0);
       const test=(H)=>maxRects(pieces,[{x:0,y:0,w:rollW,h:H}],overhang,allowRot).failed.length===0;
       while(!test(ub)) ub=Math.ceil(ub*1.5);
-      while(lb<ub){ const mid=Math.floor((lb+ub)/2); if(test(mid)) ub=mid; else lb=mid+1; }
+      while(lb<ub){
+        const mid=Math.floor((lb+ub)/2);
+        if(test(mid)) ub=mid; else lb=mid+1;
+      }
       return ub;
     }
 
@@ -156,10 +339,22 @@
       pieces.forEach(p=>{
         let W=p.w+2*overhang,H=p.h+2*overhang,rotW=H,rotH=W,best=null;
         freeRects.forEach(f=>{
-          if(W<=f.w&&H<=f.h){let s=score(f,W,H);if(!best||s<best.score)best={x:f.x,y:f.y,w:W,h:H,orientation:"Normal",score:s};}
-          if(allowRot&&rotW<=f.w&&rotH<=f.h){let s=score(f,rotW,rotH);if(!best||s<best.score)best={x:f.x,y:f.y,w:rotW,h:rotH,orientation:"Rotated",score:s};}
+          if(W<=f.w&&H<=f.h){
+            let s=score(f,W,H);
+            if(!best||s<best.score) best={x:f.x,y:f.y,w:W,h:H,orientation:"Normal",score:s};
+          }
+          if(allowRot&&rotW<=f.w&&rotH<=f.h){
+            let s=score(f,rotW,rotH);
+            if(!best||s<best.score) best={x:f.x,y:f.y,w:rotW,h:rotH,orientation:"Rotated",score:s};
+          }
         });
-        if(best){placed.push({...p,...best});freeRects=splitAndPrune(freeRects,best);freeRects=mergeAdjacent(freeRects);}else failed.push(p);
+        if(best){
+          placed.push({...p,...best});
+          freeRects=splitAndPrune(freeRects,best);
+          freeRects=mergeAdjacent(freeRects);
+        }else{
+          failed.push(p);
+        }
       });
       return {placed,failed,freeRects};
     }
@@ -167,12 +362,13 @@
     function splitAndPrune(freeRects,used){
       let newFree=[];
       freeRects.forEach(f=>{
-        if(used.x>=f.x+f.w||used.x+used.w<=f.x||used.y>=f.y+f.h||used.y+used.h<=f.y){newFree.push(f);}
-        else{
-          if(used.x>f.x)newFree.push({x:f.x,y:f.y,w:used.x-f.x,h:f.h});
-          if(used.x+used.w<f.x+f.w)newFree.push({x:used.x+used.w,y:f.y,w:(f.x+f.w)-(used.x+used.w),h:f.h});
-          if(used.y>f.y)newFree.push({x:f.x,y:f.y,w:f.w,h:used.y-f.y});
-          if(used.y+used.h<f.y+f.h)newFree.push({x:f.x,y:used.y+used.h,w:f.w,h:(f.y+f.h)-(used.y+used.h)});
+        if(used.x>=f.x+f.w||used.x+used.w<=f.x||used.y>=f.y+f.h||used.y+used.h<=f.y){
+          newFree.push(f);
+        }else{
+          if(used.x>f.x) newFree.push({x:f.x,y:f.y,w:used.x-f.x,h:f.h});
+          if(used.x+used.w<f.x+f.w) newFree.push({x:used.x+used.w,y:f.y,w:(f.x+f.w)-(used.x+used.w),h:f.h});
+          if(used.y>f.y) newFree.push({x:f.x,y:f.y,w:f.w,h:used.y-f.y});
+          if(used.y+used.h<f.y+f.h) newFree.push({x:f.x,y:used.y+used.h,w:f.w,h:(f.y+f.h)-(used.y+used.h)});
         }
       });
       return newFree.filter((r,i,self)=>!self.some((o,j)=>j!==i&&r.x>=o.x&&r.y>=o.y&&r.x+r.w<=o.x+o.w&&r.y+r.h<=o.y+o.h));
@@ -186,10 +382,14 @@
           for(let j=i+1;j<rects.length;j++){
             const a=rects[i],b=rects[j];
             if(a.y===b.y&&a.h===b.h&&(a.x+a.w===b.x||b.x+b.w===a.x)){
-              rects.splice(j,1);rects[i]={x:Math.min(a.x,b.x),y:a.y,w:a.w+b.w,h:a.h};merged=true;break;
+              rects.splice(j,1);
+              rects[i]={x:Math.min(a.x,b.x),y:a.y,w:a.w+b.w,h:a.h};
+              merged=true;break;
             }
             if(a.x===b.x&&a.w===b.w&&(a.y+a.h===b.y||b.y+b.h===a.y)){
-              rects.splice(j,1);rects[i]={x:a.x,y:Math.min(a.y,b.y),w:a.w,h:a.h+b.h};merged=true;break;
+              rects.splice(j,1);
+              rects[i]={x:a.x,y:Math.min(a.y,b.y),w:a.w,h:a.h+b.h};
+              merged=true;break;
             }
           }
           if(merged)break;
@@ -199,20 +399,77 @@
     }
 
     function drawRoll(placed,rollW,rollH,overhang,freeRects){
-      const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+      const canvas=document.getElementById('canvas');
+      const ctx=canvas.getContext('2d');
       ctx.clearRect(0,0,canvas.width,canvas.height);
-      const scale=Math.min(canvas.width/rollW,canvas.height/rollH);
-      ctx.strokeStyle="black";ctx.lineWidth=2;ctx.strokeRect(0,0,rollW*scale,rollH*scale);
-      ctx.setLineDash([10,10]);ctx.strokeStyle="red";ctx.lineWidth=1;
-      for(let m=1000;m<rollH;m+=1000){let y=m*scale;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(rollW*scale,y);ctx.stroke();ctx.fillStyle="red";ctx.font="12px Arial";ctx.textAlign="right";ctx.fillText(`${m/1000}m`,rollW*scale-5,y-2);}
-      ctx.setLineDash([]);
+
+      // Scale to fit
+      const scale=Math.min(canvas.width/rollW, canvas.height/rollH);
+
+      // Roll boundary
+      ctx.save();
+      ctx.strokeStyle="rgba(0,0,0,.6)";
+      ctx.lineWidth=2;
+      ctx.strokeRect(0,0,rollW*scale,rollH*scale);
+      ctx.restore();
+
+      // 1m markers
+      ctx.save();
+      ctx.setLineDash([8,8]);
+      ctx.strokeStyle="rgba(255,0,0,.55)";
+      ctx.lineWidth=1;
+      for(let m=1000;m<rollH;m+=1000){
+        const y=m*scale;
+        ctx.beginPath();
+        ctx.moveTo(0,y);
+        ctx.lineTo(rollW*scale,y);
+        ctx.stroke();
+        ctx.font="12px Inter, Arial";
+        ctx.fillStyle="rgba(255,0,0,.7)";
+        ctx.textAlign="right";
+        ctx.fillText(`${(m/1000)} m`, rollW*scale-6, y-3);
+      }
+      ctx.restore();
+
+      // Pieces
       placed.forEach(p=>{
-        ctx.fillStyle="#e6f4ff";ctx.fillRect(p.x*scale,p.y*scale,p.w*scale,p.h*scale);
-        ctx.strokeStyle="#000";ctx.lineWidth=2;ctx.strokeRect(p.x*scale,p.y*scale,p.w*scale,p.h*scale);
-        const cx=(p.x+p.w/2)*scale,cy=(p.y+p.h/2)*scale;
-        ctx.textAlign="center";ctx.textBaseline="middle";
-        if(p.code){ctx.fillStyle="#000";ctx.font="bold 14px Arial";ctx.fillText(p.code,cx,cy-8);}
-        ctx.fillStyle="#000";ctx.font="12px Arial";ctx.fillText(`${p.w-2*overhang}x${p.h-2*overhang}`,cx,cy+10);
+        const x=p.x*scale, y=p.y*scale, w=p.w*scale, h=p.h*scale;
+
+        // Fill
+        ctx.save();
+        // soft cyan glass fill
+        const grd=ctx.createLinearGradient(x,y,x+w,y+h);
+        grd.addColorStop(0, "rgba(1,250,191,.22)");
+        grd.addColorStop(1, "rgba(1,250,191,.10)");
+        ctx.fillStyle=grd;
+        ctx.fillRect(x,y,w,h);
+
+        // Border
+        ctx.strokeStyle="rgba(0,0,0,.75)";
+        ctx.lineWidth=2;
+        ctx.strokeRect(x,y,w,h);
+
+        // Inner glow edge
+        ctx.strokeStyle="rgba(1,250,191,.65)";
+        ctx.lineWidth=1;
+        ctx.setLineDash([4,3]);
+        ctx.strokeRect(x+3,y+3,w-6,h-6);
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Labels
+        const cx=x+w/2, cy=y+h/2;
+        ctx.save();
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        if(p.code){
+          ctx.font="bold 14px Inter, Arial";
+          ctx.fillStyle="#0b1322";
+          ctx.fillText(p.code,cx,cy-8);
+        }
+        ctx.font="12px Inter, Arial";
+        ctx.fillStyle="#0b1322";
+        ctx.fillText(`${p.w-2*overhang}x${p.h-2*overhang}`,cx,cy+10);
+        ctx.restore();
       });
     }
 
@@ -220,16 +477,18 @@
       const canvas=document.getElementById('canvas');
       const link=document.createElement('a');
       link.download='cut-plan.jpg';
-      link.href=canvas.toDataURL('image/jpeg',1.0); // High quality JPEG
+      link.href=canvas.toDataURL('image/jpeg',1.0);
       link.click();
     }
 
     function clearAll(){
       document.getElementById('pieces').value="";
-      const ctx=document.getElementById('canvas').getContext('2d');ctx.clearRect(0,0,900,2200);
-      document.getElementById('alerts').style.display="none";document.getElementById('summaryTable').style.display="none";document.getElementById('stats').style.display="none";
+      const ctx=document.getElementById('canvas').getContext('2d');
+      ctx.clearRect(0,0,900,2200);
+      document.getElementById('alerts').style.display="none";
+      document.getElementById('summaryTable').style.display="none";
+      document.getElementById('stats').style.display="none";
     }
   </script>
 </body>
 </html>
-
