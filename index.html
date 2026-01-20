@@ -226,6 +226,7 @@
       <div class="actions">
         <button onclick="optimizeCuts()">Optimize & Draw</button>
         <button onclick="exportJPEG()">Export as JPEG</button>
+        <button onclick="exportCSV()">Export as CSV</button>
         <button onclick="clearAll()">Clear</button>
       </div>
 
@@ -274,11 +275,17 @@
       table.style.display="none";
       statsBox.style.display="none";
 
-      let pieces=piecesInput.map(line=>{
-        let m=line.match(/(\d+)\s*x\s*(\d+)(?:\s+([A-Za-z0-9_-]+))?/i);
-        if(!m) return null;
-        return {w:parseInt(m[1]),h:parseInt(m[2]),code:m[3]||""};
-      }).filter(Boolean);
+      // Support quantities in the form: "600x300 A4 (6)" -> creates 6 pieces coded A4
+      let pieces=[];
+      piecesInput.forEach(line=>{
+        line=(line||"").trim();
+        if(!line) return;
+        // width x height [code optional] [(qty optional)]
+        let m=line.match(/^(\d+)\s*x\s*(\d+)(?:\s+([A-Za-z0-9_-]+))?\s*(?:\((\d+)\))?$/i);
+        if(!m) return;
+        const w=parseInt(m[1],10), h=parseInt(m[2],10), code=m[3]||"", qty=parseInt(m[4]||"1",10)||1;
+        for(let i=0;i<qty;i++) pieces.push({w,h,code});
+      });
 
       pieces.sort((a,b)=>(b.w*b.h)-(a.w*a.h));
 
@@ -309,6 +316,9 @@
         </tr>`;
       });
       table.style.display="table";
+
+      // store last result for exports
+      window.lastResult={placed:res.placed, failed:res.failed, rollW:rollW, rollH:rollH, overhang:overhang};
 
       if(res.failed.length){
         alertBox.style.display="block";
@@ -475,10 +485,48 @@
 
     function exportJPEG(){
       const canvas=document.getElementById('canvas');
+      if(!window.lastResult || !window.lastResult.placed) {
+        alert('Please run "Optimize & Draw" before exporting.');
+        return;
+      }
+
+      // create a white-background copy so exports have a white background
+      const out=document.createElement('canvas');
+      out.width=canvas.width; out.height=canvas.height;
+      const ctx=out.getContext('2d');
+      ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,out.width,out.height);
+      ctx.drawImage(canvas,0,0);
+
+      // download JPEG
       const link=document.createElement('a');
       link.download='cut-plan.jpg';
-      link.href=canvas.toDataURL('image/jpeg',1.0);
+      link.href=out.toDataURL('image/jpeg',1.0);
       link.click();
+
+      // open image in new tab to allow printing/saving as PDF
+      const imgWin=window.open('');
+      if(imgWin){
+        imgWin.document.write('<title>Cut Plan — Print to PDF</title>');
+        imgWin.document.write('<img src="'+link.href+'" style="max-width:100%;height:auto;display:block;margin:0 auto;">');
+        imgWin.document.close();
+      }
+    }
+
+    function exportCSV(){
+      if(!window.lastResult || !window.lastResult.placed) {
+        alert('Please run "Optimize & Draw" before exporting.');
+        return;
+      }
+      const rows=[['Code','Original (mm)','With Overhang (mm)','Orientation','X','Y']];
+      window.lastResult.placed.forEach(p=>{
+        rows.push([p.code||'', `${p.w-2*window.lastResult.overhang}x${p.h-2*window.lastResult.overhang}`, `${p.w}x${p.h}`, p.orientation, p.x, p.y]);
+      });
+      const csvContent = rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const csvBlob=new Blob([csvContent],{type:'text/csv;charset=utf-8;'});
+      const csvUrl=URL.createObjectURL(csvBlob);
+      const a=document.createElement('a');
+      a.href=csvUrl; a.download='cut-plan.csv'; a.click();
+      URL.revokeObjectURL(csvUrl);
     }
 
     function clearAll(){
